@@ -204,11 +204,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 const INF = Infinity;
 const P = {
   alg:{nome:'Meia esportiva de algodão (cano alto ou médio)',curto:'Meias Personalizadas em Algodão',min:40,tam:['P','M','G'],g:true,pl:true,
-       f:[[40,59,18],[60,109,17],[110,300,16],[301,600,15],[601,1000,14]],acima:true},
+       f:[[40,59,18],[60,109,17],[110,300,16],[301,600,14]],acima:true},
   poli:{nome:'Meia de poliamida (cano alto ou médio)',curto:'Meias Personalizadas em Poliamida',min:40,tam:['P','M','G'],g:true,pl:true,
-       f:[[40,60,19],[61,120,18],[121,300,17],[301,1000,16],[1001,INF,15.5]],acima:false},
-  soqA:{nome:'Soquete de algodão',curto:'Soquetes Personalizados em Algodão',min:40,tam:['P','M','G'],g:true,pl:true,
-       f:[[40,59,17],[60,109,16],[110,300,15],[301,600,14],[601,1000,13],[1001,2999,11],[3000,5000,10],[5001,INF,9.5]],acima:false},
+       f:[[40,60,19],[61,300,17],[301,1000,16],[1001,INF,15.5]],acima:false},
+  soqA:{nome:'Soquete de algodão',curto:'Soquetes Personalizados em Algodão',min:30,tam:['P','M','G'],g:true,pl:true,
+       f:[[30,59,17],[60,109,16],[110,300,15],[301,600,14],[601,1000,13],[1001,2999,11],[3000,5000,10],[5001,INF,9.5]],acima:false},
   soqP:{nome:'Soquete de poliamida',curto:'Soquetes Personalizados em Poliamida',min:60,tam:['P','M','G'],g:true,pl:true,
        f:[[60,109,17],[110,300,16],[301,600,14],[601,1000,13]],acima:true},
   munh:{nome:'Munhequeira (curta ou média)',curto:'Munhequeiras Personalizadas',min:30,tam:null,g:false,pl:false,
@@ -266,7 +266,7 @@ function calcular() {
   const totalPedido = subtotal + extraG + frete;
 
   if (!envioManual) $('envio').value = iso(maisUteis(new Date($('pgto').value + 'T12:00:00'), 20));
-  $('envioHint').textContent = 'Produção de 20 dias úteis contados do pagamento. Confira férias coletivas e feriados antes de confirmar a data.';
+  $('envioHint').textContent = 'Produção de 25 a 30 dias úteis contados do pagamento. Confira férias coletivas e feriados antes de confirmar a data.';
 
   $('tab').innerHTML = p.f.map(([a,b,v]) => `<tr class="${faixa && faixa[0]===a ? 'on' : ''}"><td>${faixaTxt(a,b)}</td><td>${brl(v)}</td></tr>`).join('')
     + (p.acima ? `<tr><td>acima de ${p.f[p.f.length-1][1].toLocaleString('pt-BR')} pares</td><td>consultar</td></tr>` : '');
@@ -323,7 +323,7 @@ function calcular() {
     `*Valor total do pedido: ${brl(totalPedido)}*`,
     '',
     'Observações:',
-    p.bf ? '-> Meias lisas, sem personalização. Frete grátis.' : `-> Fechado com pagamento em ${br($('pgto').value)}, envio previsto para ${br($('envio').value)} (produção de 20 dias úteis após o pagamento).`,
+    p.bf ? '-> Meias lisas, sem personalização. Frete grátis.' : `-> Fechado com pagamento em ${br($('pgto').value)}, envio previsto para ${br($('envio').value)} (produção de 25 a 30 dias úteis após o pagamento).`,
     '-> Pagamento: PIX ou transferência com 50% de entrada e 50% antes do envio, ou cartão de crédito em até 12x (com juros).',
     p.bf ? null : '-> O layout digital é gratuito e enviado para sua aprovação antes da produção.'
   ].filter((x) => x !== null);
