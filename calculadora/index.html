@@ -169,6 +169,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <label for="especial">Preço especial por par <small>(opcional, para cliente com condição combinada)</small></label>
     <input id="especial" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Deixe vazio para usar a tabela">
     <label class="check" id="plBox"><input type="checkbox" id="semMarca"> Sem a marca Casagrande (+R$1,00 por par)</label>
+    <label class="check" id="antiBox"><input type="checkbox" id="anti"> Antiderrapante (+R$2,00 por par, mínimo 60 pares)</label>
     <div class="row2">
       <div><label for="freteTipo">Frete</label>
         <select id="freteTipo"><option>SEDEX</option><option>PAC</option><option>Transportadora</option><option value="retirada">Retirada</option><option value="combinar">A combinar</option></select></div>
@@ -203,13 +204,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
 {
 const INF = Infinity;
 const P = {
-  alg:{nome:'Meia esportiva de algodão (cano alto ou médio)',curto:'Meias Personalizadas em Algodão',min:40,tam:['P','M','G'],g:true,pl:true,
+  alg:{nome:'Meia esportiva de algodão (cano alto ou médio)',curto:'Meias Personalizadas em Algodão',min:40,tam:['P','M','G'],g:true,pl:true,anti:true,
        f:[[40,59,18],[60,109,17],[110,300,16],[301,600,14]],acima:true},
-  poli:{nome:'Meia de poliamida (cano alto ou médio)',curto:'Meias Personalizadas em Poliamida',min:40,tam:['P','M','G'],g:true,pl:true,
+  poli:{nome:'Meia de poliamida (cano alto ou médio)',curto:'Meias Personalizadas em Poliamida',min:40,tam:['P','M','G'],g:true,pl:true,anti:true,
        f:[[40,60,19],[61,300,17],[301,1000,16],[1001,INF,15.5]],acima:false},
-  soqA:{nome:'Soquete de algodão',curto:'Soquetes Personalizados em Algodão',min:30,tam:['P','M','G'],g:true,pl:true,
+  soqA:{nome:'Soquete de algodão',curto:'Soquetes Personalizados em Algodão',min:30,tam:['P','M','G'],g:true,pl:true,anti:true,
        f:[[30,59,17],[60,109,16],[110,300,15],[301,600,14],[601,1000,13],[1001,2999,11],[3000,5000,10],[5001,INF,9.5]],acima:false},
-  soqP:{nome:'Soquete de poliamida',curto:'Soquetes Personalizados em Poliamida',min:60,tam:['P','M','G'],g:true,pl:true,
+  soqP:{nome:'Soquete de poliamida',curto:'Soquetes Personalizados em Poliamida',min:60,tam:['P','M','G'],g:true,pl:true,anti:true,
        f:[[60,109,17],[110,300,16],[301,600,14],[601,1000,13]],acima:true},
   munh:{nome:'Munhequeira (curta ou média)',curto:'Munhequeiras Personalizadas',min:30,tam:null,g:false,pl:false,
        f:[[30,59,16],[60,109,13],[110,300,12],[301,600,11],[601,1000,10.5],[1001,INF,10]],acima:false},
@@ -244,6 +245,7 @@ function montarProduto() {
     $('gradeInfo').textContent = p.bf ? '(P 34-38, M 38-42)' : '(P 34-38, M 38-42, G 43-46)';
   }
   $('plBox').hidden = !p.pl; if (!p.pl) $('semMarca').checked = false;
+  $('antiBox').hidden = !p.anti; if (!p.anti) $('anti').checked = false;
   calcular();
 }
 
@@ -255,7 +257,9 @@ function calcular() {
   const faixa = p.f.find(([a,b]) => total >= a && total <= b);
   const base = faixa ? faixa[2] : null;
   const marca = $('semMarca').checked ? 1 : 0;
-  const tabelaUnit = base === null ? null : base + marca;
+  const anti = (p.anti && $('anti').checked) ? 2 : 0;
+  const minEf = anti ? Math.max(p.min, 60) : p.min;
+  const tabelaUnit = base === null ? null : base + marca + anti;
   const esp = +String($('especial').value).replace(',', '.');
   const especial = esp > 0 ? esp : null;
   const unit = especial ?? tabelaUnit;
@@ -265,15 +269,15 @@ function calcular() {
   const frete = p.bf ? 0 : (['retirada','combinar'].includes(freteTipo) ? 0 : (+String($('frete').value).replace(',','.') || 0));
   const totalPedido = subtotal + extraG + frete;
 
-  if (!envioManual) $('envio').value = iso(maisUteis(new Date($('pgto').value + 'T12:00:00'), 20));
+  if (!envioManual) $('envio').value = iso(maisUteis(new Date($('pgto').value + 'T12:00:00'), 30));
   $('envioHint').textContent = 'Produção de 25 a 30 dias úteis contados do pagamento. Confira férias coletivas e feriados antes de confirmar a data.';
 
   $('tab').innerHTML = p.f.map(([a,b,v]) => `<tr class="${faixa && faixa[0]===a ? 'on' : ''}"><td>${faixaTxt(a,b)}</td><td>${brl(v)}</td></tr>`).join('')
     + (p.acima ? `<tr><td>acima de ${p.f[p.f.length-1][1].toLocaleString('pt-BR')} pares</td><td>consultar</td></tr>` : '');
 
   const al = [];
-  if (total > 0 && total < p.min) al.push(['bad', `Pedido mínimo de ${p.min} pares para este produto. Ofereça o orçamento de ${p.min} pares.`]);
-  if (total > 0 && base === null && total >= p.min) al.push(['bad', 'Quantidade acima da tabela: condições especiais. Consulte a diretoria antes de passar valor.']);
+  if (total > 0 && total < minEf) al.push(['bad', `Pedido mínimo de ${minEf} pares${anti ? ' (antiderrapante)' : ''} para este produto. Ofereça o orçamento de ${minEf} pares.`]);
+  if (total > 0 && base === null && total >= minEf) al.push(['bad', 'Quantidade acima da tabela: condições especiais. Consulte a diretoria antes de passar valor.']);
   if (!p.bf && p.tam) grade.filter((x) => x.n > 0 && x.n < 20).forEach((x) => al.push(['warn', `Tamanho ${x.t} com ${x.n} pares: o mínimo é 20 pares por tamanho, cor e arte.`]));
   const cores = Math.max(1, Math.floor(+$('cores').value || 1));
   if (!p.bf && total > 0 && total / cores < 20) al.push(['warn', `${cores} cores ou artes para ${total} pares: o mínimo é 20 pares por cor e arte.`]);
@@ -283,13 +287,13 @@ function calcular() {
     if (iso(hoje()) > p.ate) al.push(['bad', 'A promoção de Black Friday terminou em 30/11/2026.']);
   }
   if (especial !== null && tabelaUnit !== null && especial !== tabelaUnit) al.push(['warn', `Condição especial: ${brl(especial)} o par, a tabela é ${brl(tabelaUnit)} (${especial < tabelaUnit ? 'desconto' : 'acréscimo'} de ${brl(Math.abs(tabelaUnit - especial) * total)} no pedido). Use só com cliente que tem condição combinada.`]);
-  if (especial !== null && tabelaUnit === null && total >= p.min) al.push(['warn', `Preço especial de ${brl(especial)} o par aplicado.`]);
+  if (especial !== null && tabelaUnit === null && total >= minEf) al.push(['warn', `Preço especial de ${brl(especial)} o par aplicado.`]);
   const prox = faixa && especial === null && p.f[p.f.indexOf(faixa)+1];
   if (prox && unit !== null) {
     const falta = prox[0] - total;
     if (falta > 0 && falta <= Math.max(20, total * 0.5)) {
-      const novo = (prox[2] + marca) * prox[0];
-      al.push(['tip', `Dica: com ${prox[0]} pares (mais ${falta}), o par cai para ${brl(prox[2]+marca)}. Produtos: ${brl(novo)}.`]);
+      const novo = (prox[2] + marca + anti) * prox[0];
+      al.push(['tip', `Dica: com ${prox[0]} pares (mais ${falta}), o par cai para ${brl(prox[2]+marca+anti)}. Produtos: ${brl(novo)}.`]);
     }
   }
   $('alertas').innerHTML = al.map(([c,t]) => `<div class="alert ${c}">${esc(t)}</div>`).join('');
@@ -304,7 +308,7 @@ function calcular() {
     [freteLabel.split(':')[0], p.bf ? 'grátis' : (['retirada','combinar'].includes(freteTipo) ? '—' : brl(frete))]
   ].filter(Boolean).map(([a,b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join('');
 
-  const bloqueia = total < p.min || unit === null;
+  const bloqueia = total < minEf || unit === null;
   document.querySelectorAll('#tab tr').forEach((tr) => { if (especial !== null) tr.classList.remove('on'); });
   $('copiar').disabled = bloqueia;
   const validade = p.bf ? p.ate : iso(new Date(hoje().getTime() + 15*864e5));
@@ -314,7 +318,7 @@ function calcular() {
     `->Válido até ${br(validade)}<-`,
     '',
     nome ? `Cliente: ${nome}` : null,
-    `Produto: ${p.curto}${marca ? ' (sem a marca Casagrande)' : ''}`,
+    `Produto: ${p.curto}${marca ? ' (sem a marca Casagrande)' : ''}${anti ? ' (antiderrapante)' : ''}`,
     p.tam ? `Grade: ${grade.filter((x) => x.n > 0).map((x) => `${x.t}: ${x.n}`).join(' | ')}` : null,
     unit !== null ? `${total}x ${brl(unit)}: ${brl(subtotal)}` : null,
     extraG ? `Acréscimo tamanho G: ${g}x ${brl(1)}: ${brl(extraG)}` : null,
@@ -325,6 +329,7 @@ function calcular() {
     'Observações:',
     p.bf ? '-> Meias lisas, sem personalização. Frete grátis.' : `-> Fechado com pagamento em ${br($('pgto').value)}, envio previsto para ${br($('envio').value)} (produção de 25 a 30 dias úteis após o pagamento).`,
     '-> Pagamento: PIX ou transferência com 50% de entrada e 50% antes do envio, ou cartão de crédito em até 12x (com juros).',
+    anti ? '-> Antiderrapante incluso (+R$2,00 por par).' : null,
     p.bf ? null : '-> O layout digital é gratuito e enviado para sua aprovação antes da produção.'
   ].filter((x) => x !== null);
   $('texto').textContent = bloqueia ? 'Ajuste a quantidade para gerar a proposta.' : linhasTxt.join('\n');
