@@ -1,0 +1,241 @@
+<!doctype html><html lang="pt-br"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Painel da Cadência</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%23520a32%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2244%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2230%22%20font-weight%3D%22700%22%20fill%3D%22%23fff%22%20text-anchor%3D%22middle%22%3ECG%3C%2Ftext%3E%3C%2Fsvg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --bg:#f5f1f4; --card:#ffffff; --ink:#21131f; --mut:#6c5d69; --line:#e7dde4; --soft:#f3edf1;
+    --plum:#2d132c; --wine:#520a32; --coral:#c9283e;
+    --good:#1f8a4c; --good-s:#e4f6ec; --warn:#c77800; --warn-s:#fbeedd; --bad:#c9283e; --bad-s:#fce8ea;
+    --bar:#efe6ec;
+    --f:'Figtree',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --bg:#140a13; --card:#1f121d; --ink:#f3eaf1; --mut:#b9a8b5; --line:#3a2737; --soft:#2a1927;
+    --plum:#f3eaf1; --wine:#e4567f; --coral:#ff6b7e;
+    --good:#5bd08a; --good-s:#10261a; --warn:#e8b060; --warn-s:#2a1f10; --bad:#ff6b7e; --bad-s:#2a1518;
+    --bar:#2f1f2b; color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --bg:#140a13; --card:#1f121d; --ink:#f3eaf1; --mut:#b9a8b5; --line:#3a2737; --soft:#2a1927;
+    --plum:#f3eaf1; --wine:#e4567f; --coral:#ff6b7e;
+    --good:#5bd08a; --good-s:#10261a; --warn:#e8b060; --warn-s:#2a1f10; --bad:#ff6b7e; --bad-s:#2a1518;
+    --bar:#2f1f2b; color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);line-height:1.5;
+    font-variant-numeric:tabular-nums}
+  a{color:inherit}
+  /* login */
+  #login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:linear-gradient(120deg,var(--plum),var(--wine))}
+  .lcard{background:#fff;color:#21131f;border-radius:16px;padding:30px 26px;width:min(360px,100%);
+    box-shadow:0 24px 60px -24px rgba(0,0,0,.55);font-family:var(--f)}
+  .lcard h1{margin:0 0 4px;font-size:20px}
+  .lcard p{margin:0 0 18px;color:#6c5d69;font-size:13.5px}
+  .lcard label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
+  .lcard input{width:100%;padding:11px 12px;border:1.5px solid #e6dde3;border-radius:10px;font-size:16px}
+  .lcard button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--coral);
+    color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+  .lerr{color:#c9283e;font-size:13px;margin-top:10px;min-height:18px}
+  /* app */
+  header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);
+    padding:14px max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  header h1{margin:0;font-size:18px;font-weight:700;flex:1;min-width:140px}
+  header h1 small{display:block;font-size:11.5px;color:var(--mut);font-weight:500}
+  select,.btn{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:9px;padding:8px 12px;min-height:40px;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--mut)}
+  main{max-width:1060px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 48px}
+  .note{font-size:12.5px;color:var(--mut);margin:0 0 16px}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .tile .v{font-size:30px;font-weight:700;line-height:1.1}
+  .tile .l{font-size:13px;color:var(--mut);margin-top:2px}
+  .tile .s{font-size:12px;margin-top:6px}
+  .cards{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h2{margin:0 0 4px;font-size:15px;font-weight:700}
+  .card .sub{font-size:12.5px;color:var(--mut);margin:0 0 14px}
+  .row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13.5px}
+  .row .rl{width:128px;flex:0 0 auto;color:var(--ink)}
+  .row .track{flex:1;height:22px;background:var(--bar);border-radius:6px;overflow:hidden;min-width:0}
+  .row .fill{height:100%;border-radius:6px;min-width:3px}
+  .row .rv{width:68px;flex:0 0 auto;text-align:right;font-weight:600}
+  .vend{border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-top:10px;background:var(--soft)}
+  .vend .vh{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:8px}
+  .vend .vh .pct{font-size:13px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:12px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .empty{color:var(--mut);font-size:13px;font-style:italic}
+  [hidden]{display:none!important}
+</style>
+</head><body>
+
+<div id="login">
+  <form class="lcard" id="loginform">
+    <h1>Painel da Cadência</h1>
+    <p>Casagrande Meias · acesso interno</p>
+    <label for="pw">Senha do painel</label>
+    <input id="pw" type="password" autocomplete="current-password" autofocus>
+    <button type="submit">Entrar</button>
+    <div class="lerr" id="lerr"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1>Painel da Cadência <small id="periodoLbl"></small></h1>
+    <select id="dias">
+      <option value="7">Últimos 7 dias</option>
+      <option value="30" selected>Últimos 30 dias</option>
+      <option value="90">Últimos 90 dias</option>
+    </select>
+    <button class="btn" id="refresh">Atualizar</button>
+    <button class="btn ghost" id="sair">Sair</button>
+  </header>
+  <main>
+    <p class="note" id="geradoNote"></p>
+    <div class="grid kpis" id="kpis"></div>
+    <div class="grid cards" id="cards"></div>
+  </main>
+</div>
+
+<script>
+const SB_URL="https://xtmhbhsjlebpotzpzfft.supabase.co";
+const SB_KEY="sb_publishable_SqQrJ02L3qK-Zy4WXHtHLg_XtN9jB5Y";
+const $=s=>document.querySelector(s);
+let sb=null, senha=null;
+
+function initSb(){ if(!sb && window.supabase?.createClient) sb=window.supabase.createClient(SB_URL,SB_KEY); return sb; }
+
+async function buscar(dias){
+  const {data,error}=await sb.rpc('metricas_cadencia',{p_chave:senha,p_dias:Number(dias)});
+  if(error) throw error;
+  return data;
+}
+
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function fmt(n){return (n==null?0:n).toLocaleString('pt-BR')}
+
+function bar(label,value,max,color){
+  const w=max>0?Math.round((value/max)*100):0;
+  return `<div class="row"><span class="rl">${esc(label)}</span>
+    <span class="track"><span class="fill" style="width:${w}%;background:${color}"></span></span>
+    <span class="rv">${fmt(value)}</span></div>`;
+}
+function tile(v,l,s,col){
+  return `<div class="tile"><div class="v"${col?` style="color:${col}"`:''}>${fmt(v)}</div>
+    <div class="l">${esc(l)}</div>${s?`<div class="s" style="color:${col||'var(--mut)'}">${s}</div>`:''}</div>`;
+}
+
+function render(m){
+  if(!m || m.erro){ sair(); return; }
+  const f=m.followups, cf=m.conferencia, vends=m.por_vendedora||[];
+  $('#periodoLbl').textContent=`· últimos ${m.periodo_dias} dias`;
+  const g=new Date(m.gerado_em);
+  $('#geradoNote').textContent=`Atualizado em ${g.toLocaleString('pt-BR')}. Dados a partir de 28/11/2026 — o histórico vai crescendo a cada dia.`;
+
+  // KPIs
+  $('#kpis').innerHTML=[
+    tile(f.clientes,'Clientes na cadência'),
+    tile(f.enviados,'Follow-ups enviados','assinados pela vendedora','var(--good)'),
+    tile(f.agendados,'Agendados (vão sair)'),
+    tile(f.retomadas,'Retomadas','cliente voltou*','var(--good)'),
+    tile(f.por_status?.pulado||0,'Segurados','não enviados','var(--warn)'),
+  ].join('');
+
+  const et=f.por_etapa||{}, maxEt=Math.max(1,et['1']||0,et['2']||0,et['3']||0);
+  const funil=bar('Etapa 1 · 1 dia',et['1']||0,maxEt,'var(--wine)')
+    +bar('Etapa 2 · ~3 dias',et['2']||0,maxEt,'var(--wine)')
+    +bar('Etapa 3 · ~5 dias',et['3']||0,maxEt,'var(--wine)');
+
+  // pulados por motivo
+  const pc=f.pulados_cat||{}, maxPc=Math.max(1,pc.orcamento||0,pc.aguardando||0,pc.fechou||0);
+  const pulados=bar('Orçamento a conferir',pc.orcamento||0,maxPc,'var(--bad)')
+    +bar('Aguardando ação',pc.aguardando||0,maxPc,'var(--warn)')
+    +bar('Cliente já fechou',pc.fechou||0,maxPc,'var(--good)')
+    +`<div class="legend"><span><i style="background:var(--bad)"></i>precisa atenção</span>
+      <span><i style="background:var(--warn)"></i>situacional</span>
+      <span><i style="background:var(--good)"></i>bom (virou venda)</span></div>`;
+
+  // vendedoras - atividade
+  const maxV=Math.max(1,...vends.map(v=>v.total||0));
+  let vAt='';
+  for(const v of vends){
+    vAt+=`<div class="vend"><div class="vh"><span>${esc(v.vend)}</span><span class="pct">${fmt(v.total)} na cadência</span></div>`
+      +bar('Enviados',v.enviado||0,maxV,'var(--good)')
+      +bar('Agendados',v.agendado||0,maxV,'var(--wine)')
+      +bar('Segurados',v.pulado||0,maxV,'var(--warn)')
+      +`</div>`;
+  }
+  if(!vends.length) vAt='<p class="empty">Sem follow-ups no período.</p>';
+
+  // conferencia por vendedora (qualidade de orçamento)
+  const cv=cf.por_vendedora||[];
+  let qual='';
+  for(const v of cv){
+    const ok=(v.total||0)-(v.com_problema||0);
+    const pct=v.total>0?Math.round(ok/v.total*100):0;
+    const col=pct>=70?'var(--good)':pct>=40?'var(--warn)':'var(--bad)';
+    qual+=`<div class="vend"><div class="vh"><span>${esc(v.vend)}</span><span class="pct" style="color:${col}">${pct}% certos</span></div>`
+      +`<div class="row"><span class="rl">Orçamentos certos</span>
+         <span class="track"><span class="fill" style="width:${pct}%;background:${col}"></span></span>
+         <span class="rv">${fmt(ok)}/${fmt(v.total)}</span></div>`
+      +`</div>`;
+  }
+  if(!cv.length) qual='<p class="empty">Sem orçamentos conferidos no período.</p>';
+
+  // prazo
+  const pz=cf.prazo||{}, dentro=pz.padrao||0, fora=pz.fora||0, ni=pz.nao_informado||0, sc=pz.sem_classificacao||0;
+  const maxPz=Math.max(1,dentro,fora,ni,sc);
+  let prazo=bar('Dentro do padrão',dentro,maxPz,'var(--good)')
+    +bar('Fora do padrão',fora,maxPz,'var(--warn)')
+    +bar('Sem data na proposta',ni,maxPz,'var(--mut)');
+  if(sc>0) prazo+=bar('Antigos (sem classificar)',sc,maxPz,'var(--line)');
+
+  $('#cards').innerHTML=[
+    card('Funil por etapa','Onde os clientes estão na sequência de follow-up',funil),
+    card('Por que os follow-ups foram segurados',`${f.por_status?.pulado||0} segurados no período`,pulados),
+    card('Atividade por vendedora','Quanto cada uma gerou na cadência',vAt),
+    card('Qualidade do orçamento','Conferência automática na hora do envio',qual),
+    card('Prazo das propostas','Padrão de 25 a 30 dias úteis (referência, ajustável)',prazo),
+  ].join('');
+}
+function card(t,sub,body){return `<div class="card"><h2>${esc(t)}</h2><p class="sub">${esc(sub)}</p>${body}</div>`}
+
+async function carregar(){
+  try{ const m=await buscar($('#dias').value); render(m); }
+  catch(e){ $('#geradoNote').textContent='Não consegui carregar os dados: '+(e.message||e); }
+}
+
+function mostrarApp(){ $('#login').hidden=true; $('#app').hidden=false; carregar(); }
+function sair(){ senha=null; try{localStorage.removeItem('painel_senha')}catch(e){} $('#app').hidden=true; $('#login').hidden=false; $('#pw').value=''; }
+
+async function entrar(s){
+  senha=s;
+  const m=await buscar(30);
+  if(m && m.erro==='senha'){ throw new Error('Senha incorreta.'); }
+  try{localStorage.setItem('painel_senha',s)}catch(e){}
+  mostrarApp();
+}
+
+$('#loginform').addEventListener('submit',async e=>{
+  e.preventDefault(); $('#lerr').textContent='';
+  if(!initSb()){ $('#lerr').textContent='Falha ao carregar. Recarregue a página.'; return; }
+  try{ await entrar($('#pw').value); }
+  catch(err){ $('#lerr').textContent=err.message||'Não foi possível entrar.'; senha=null; }
+});
+$('#dias').addEventListener('change',carregar);
+$('#refresh').addEventListener('click',carregar);
+$('#sair').addEventListener('click',sair);
+
+(async function boot(){
+  if(!initSb()) return;
+  let s=null; try{s=localStorage.getItem('painel_senha')}catch(e){}
+  if(s){ try{ await entrar(s); }catch(e){ sair(); } }
+})();
+</script>
+</body></html>
